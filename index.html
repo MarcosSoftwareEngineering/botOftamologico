@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Oftalmologia - UI WhatsApp</title>
+    <style>
+        :root {
+            /* Paleta Oficial do WhatsApp */
+            --wa-header: #008069;
+            --wa-bg: #efeae2;
+            --wa-msg-in: #ffffff;
+            --wa-msg-out: #dcf8c6;
+            --wa-text: #111b21;
+            --wa-text-meta: #667781;
+            --wa-input-bg: #f0f2f5;
+            --wa-sys-msg: #ffeecd;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        
+        body {
+            background-color: #d1d7db;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Mockup do Celular */
+        .phone-mockup {
+            width: 380px;
+            height: 680px;
+            background: var(--wa-bg);
+            /* Fundo com textura padrão do WhatsApp (simulada com gradiente suave) */
+            background-image: radial-gradient(#d3cec4 1px, transparent 1px);
+            background-size: 20px 20px;
+            border-radius: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 8px solid #0f172a;
+            position: relative;
+        }
+
+        /* Cabeçalho do Chat */
+        .chat-header {
+            background-color: var(--wa-header);
+            color: #ffffff;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        .header-back svg { width: 24px; height: 24px; fill: #ffffff; cursor: pointer; }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background-color: #e2e8f0;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            overflow: hidden;
+        }
+
+        .header-info { flex: 1; }
+        .header-info h2 { font-size: 16px; font-weight: 500; }
+        .header-info p { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+
+        .header-icons { display: flex; gap: 15px; }
+        .header-icons svg { width: 20px; height: 20px; fill: #ffffff; }
+
+        /* Aviso de Criptografia */
+        .encryption-msg {
+            background-color: var(--wa-sys-msg);
+            color: #54656f;
+            font-size: 11.5px;
+            text-align: center;
+            padding: 5px 10px;
+            border-radius: 8px;
+            margin: 15px auto 5px;
+            width: 85%;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+        }
+
+        /* Área de Mensagens */
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 8px 10px 10px 12px;
+            border-radius: 8px;
+            font-size: 14.5px;
+            color: var(--wa-text);
+            line-height: 1.4;
+            animation: fadeIn 0.2s ease-in;
+            position: relative;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            word-wrap: break-word;
+        }
+
+        /* Balões com a "Caudinha" do WhatsApp */
+        .msg.bot {
+            background-color: var(--wa-msg-in);
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+        .msg.bot::before {
+            content: ''; position: absolute; top: 0; left: -8px;
+            width: 0; height: 0;
+            border-top: 0px solid transparent;
+            border-bottom: 12px solid transparent;
+            border-right: 12px solid var(--wa-msg-in);
+        }
+
+        .msg.user {
+            background-color: var(--wa-msg-out);
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+        .msg.user::before {
+            content: ''; position: absolute; top: 0; right: -8px;
+            width: 0; height: 0;
+            border-top: 0px solid transparent;
+            border-bottom: 12px solid transparent;
+            border-left: 12px solid var(--wa-msg-out);
+        }
+
+        .msg-meta {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 4px;
+            margin-top: 2px;
+            margin-bottom: -4px;
+        }
+
+        .time { font-size: 11px; color: var(--wa-text-meta); }
+        .status-tick svg { width: 16px; height: 16px; fill: #53bdeb; } /* Ticks Azuis */
+
+        /* Botões de Resposta Rápida (Estilo Lista/Menu do WhatsApp) */
+        .quick-replies {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-self: flex-start;
+            width: 85%;
+            margin-top: 2px;
+            animation: fadeIn 0.4s ease-in;
+        }
+
+        .btn-reply {
+            background: #ffffff;
+            border: none;
+            color: #00a884;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            transition: background 0.1s;
+        }
+        .btn-reply:active { background: #f0f2f5; }
+
+        /* Indicador de Digitação (Digitando...) */
+        .typing-indicator {
+            align-self: flex-start;
+            background-color: var(--wa-msg-in);
+            padding: 12px 16px;
+            border-radius: 15px;
+            border-top-left-radius: 0;
+            display: none;
+            gap: 4px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+        .typing-indicator span {
+            width: 6px; height: 6px; background-color: var(--wa-text-meta); border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Área de Input */
+        .chat-footer {
+            padding: 10px;
+            background: var(--wa-input-bg);
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: #ffffff;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            padding: 8px 15px;
+        }
+
+        .chat-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            background: transparent;
+            color: var(--wa-text);
+        }
+
+        .btn-send {
+            background: #00a884;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .btn-send svg { width: 18px; height: 18px; fill: #ffffff; transform: translateX(2px); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="phone-mockup">
+        <div class="chat-header">
+            <div class="header-back">
+                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            </div>
+            <div class="avatar">👁️</div>
+            <div class="header-info">
+                <h2>Clínica Visão Clara</h2>
+                <p>online</p>
+            </div>
+            <div class="header-icons">
+                <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </div>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            <div class="encryption-msg">
+                🔒 As mensagens e as chamadas são protegidas com a criptografia de ponta a ponta.
+            </div>
+
+            <div class="typing-indicator" id="typing">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="chat-footer">
+            <div class="input-wrapper">
+                <input type="text" id="userInput" class="chat-input" placeholder="Mensagem" autocomplete="off">
+            </div>
+            <button class="btn-send" id="sendBtn" onclick="handleUserSend()">
+                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const chatBody = document.getElementById('chatBody');
+        const userInput = document.getElementById('userInput');
+        const typingIndicator = document.getElementById('typing');
+        let step = 0;
+        let userData = {};
+
+        const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+        // Função para pegar hora atual (estilo zap)
+        const getTime = () => {
+            const now = new Date();
+            return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        };
+
+        async function showTyping(duration) {
+            typingIndicator.style.display = 'flex';
+            chatBody.appendChild(typingIndicator);
+            chatBody.scrollTop = chatBody.scrollHeight;
+            await delay(duration);
+            typingIndicator.style.display = 'none';
+        }
+
+        function appendMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `msg ${sender}`;
+            
+            // Adiciona o texto
+            let content = `<span>${text}</span>`;
+            
+            // Adiciona Meta Dados (Hora e Check azul se for o usuário)
+            let metaHtml = `<div class="msg-meta"><span class="time">${getTime()}</span>`;
+            if (sender === 'user') {
+                metaHtml += `<span class="status-tick"><svg viewBox="0 0 16 15"><path d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.32.32 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/></svg></span>`;
+            }
+            metaHtml += `</div>`;
+            
+            div.innerHTML = content + metaHtml;
+            chatBody.insertBefore(div, typingIndicator);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function showQuickReplies(options) {
+            const div = document.createElement('div');
+            div.className = 'quick-replies';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-reply';
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    div.remove();
+                    processUserInput(opt);
+                };
+                div.appendChild(btn);
+            });
+            chatBody.insertBefore(div, typingIndicator);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function handleUserSend() {
+            const text = userInput.value.trim();
+            if(!text) return;
+            userInput.value = '';
+            processUserInput(text);
+        }
+
+        userInput.addEventListener('keypress', function(e) {
+            if(e.key === 'Enter') handleUserSend();
+        });
+
+        // ==========================================
+        // FLUXO DO BOT DE OFTALMOLOGIA
+        // ==========================================
+        async function processUserInput(text) {
+            appendMessage('user', text);
+
+            if (step === 0) {
+                userData.nome = text;
+                await showTyping(1200);
+                appendMessage('bot', `Prazer, *${userData.nome}*! 👋<br>O que te traz à Clínica Visão Clara hoje? Selecione uma das opções abaixo:`);
+                showQuickReplies(['Consulta de Rotina', 'Renovar Grau / Óculos', 'Exames (Glaucoma, Catarata...)', 'Dor / Irritação nos Olhos']);
+                step++;
+            } 
+            else if (step === 1) {
+                userData.motivo = text;
+                await showTyping(1600);
+                
+                if(text === 'Dor / Irritação nos Olhos') {
+                    appendMessage('bot', `Poxa, problemas nos olhos incomodam muito! 😔 Temos encaixes de emergência para estes casos.<br><br>Você prefere vir *hoje pela Manhã ou à Tarde?*`);
+                    showQuickReplies(['Manhã', 'Tarde']);
+                } else {
+                    appendMessage('bot', `Ótima escolha! Cuidar da saúde dos olhos é essencial para a sua qualidade de vida. 👓✨<br><br>Qual o melhor turno para o seu agendamento?`);
+                    showQuickReplies(['Manhã', 'Tarde']);
+                }
+                step++;
+            }
+            else if (step === 2) {
+                userData.turno = text;
+                await showTyping(1200);
+                appendMessage('bot', `Perfeito!<br><br>Para que a nossa recepção possa confirmar o horário exato da sua consulta, por favor, *digite seu número de WhatsApp com DDD* (ex: 71988889999).`);
+                step++;
+            }
+            else if (step === 3) {
+                userData.telefone = text;
+                await showTyping(1800);
+                appendMessage('bot', `Tudo certo, ${userData.nome}! 🎉<br><br>Sua pré-reserva para *${userData.motivo}* no período da *${userData.turno}* foi registrada com sucesso.<br><br>A nossa secretária vai te chamar no número _${userData.telefone}_ em poucos minutos para confirmar. Até logo! 👁️💙`);
+                userInput.disabled = true;
+                userInput.placeholder = "Atendimento finalizado.";
+            }
+        }
+
+        // Inicia o chat 
+        window.onload = async () => {
+            await showTyping(1000);
+            appendMessage('bot', 'Olá! Sou o assistente virtual da Clínica Visão Clara. 👁️✨<br><br>Para começarmos o seu agendamento, *como posso te chamar?*');
+        };
+    </script>
+</body>
+</html>
